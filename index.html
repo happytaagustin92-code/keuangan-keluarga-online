@@ -1,958 +1,117 @@
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#153c33">
-<title>Keuangan Keluarga</title>
-<style>
-  *{box-sizing:border-box}
-  :root{color-scheme:light;--hijau:#195746;--gelap:#153c33;--tinta:#20392f;--garis:#dbe5dc;--emas:#f1d69a}
-  body{margin:0;background:#f5f5ed;color:var(--tinta);font:16px system-ui,sans-serif}
-  main{max-width:1080px;margin:auto;padding:22px 16px 52px}
-  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-  h1,h2,h3,p{margin:0 0 12px} h1{font:700 clamp(24px,5vw,37px) Georgia,serif;margin:0}
-  h2{font:700 24px Georgia,serif} h3{font-size:16px}
-  nav,.aksi{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-  nav{margin-bottom:16px} nav a{color:var(--hijau);background:#e6eee4;border-radius:20px;padding:8px 12px;text-decoration:none}
-  section,details{background:#fffef9;border:1px solid var(--garis);border-radius:18px;padding:18px;margin-bottom:15px}
-  details>summary{font-weight:700;cursor:pointer}
-  details[open]>summary{margin-bottom:14px}
-  .hero{background:linear-gradient(125deg,#14382f,#286352);color:white;border:0;padding:24px}
-  .hero strong{display:block;font:700 clamp(27px,6vw,45px) Georgia,serif}
-  .hero p{margin-bottom:4px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-  .kartu{background:#e8f0e7;padding:14px;border-radius:13px;overflow-wrap:anywhere}
-  .kartu strong{display:block;margin:6px 0 10px}
-  .tagihan{background:#fff1d4}
-  .angka{white-space:nowrap;text-align:right}
-  .tabel{overflow:auto}
-  table{border-collapse:collapse;width:100%;font-size:.93rem}
-  th,td{padding:9px 8px;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top;overflow-wrap:anywhere}
-  th{background:#e8f0e7}
-  label,form{display:grid;gap:7px} form{gap:12px}
-  input,select,button{font:inherit;border:1px solid #adc3b5;border-radius:9px;padding:9px;min-width:0}
-  input,select{background:white;color:var(--tinta)}
-  button{background:var(--hijau);color:white;cursor:pointer}
-  button.sekunder{background:#fffef9;color:var(--hijau)}
-  button:disabled{opacity:.5;cursor:default}
-  :focus-visible{outline:3px solid #aa710d;outline-offset:2px}
-  .jarak{margin-top:14px}
-  .kecil{font-size:.88rem}
-  #status{min-height:1.3em}
-  #status[data-error="true"]{color:#9e2424}
-  [hidden]{display:none!important}
-  @media print{
-    @page{size:A4 landscape;margin:12mm}
-    body{background:white;color:black}
-    main{max-width:none;margin:0;padding:0}
-    header,#status,nav,#masuk,#aplikasi>:not(#laporan),.layar{display:none!important}
-    #laporan{border:0;padding:0}
-    .tabel{overflow:visible}
-    thead{display:table-header-group}
-    tr{break-inside:avoid}
+$url = 'https://raw.githubusercontent.com/happytaagustin92-code/keuangan-keluarga-online/main/index.html'
+$html = (Invoke-WebRequest -Uri $url -UseBasicParsing -ErrorAction Stop).Content
+
+$css = @'
+/* Tampilan kartu untuk HP */
+@media screen and (max-width: 700px) {
+  body { background: #edf3ef; font-size: 16px; }
+  main { padding: 16px 12px 36px; }
+  h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
+  h2 { font-size: 1.3rem; }
+  section, details { padding: 14px; border-radius: 16px; }
+  .hero {
+    padding: 20px;
+    background: linear-gradient(140deg, #123b31, #216751);
   }
-</style>
-</head>
-<body>
-<main>
-  <header>
-    <h1>Keuangan Keluarga</h1>
-    <div class="aksi">
-      <button id="segarkan" class="sekunder" hidden>Muat ulang data</button>
-      <button id="keluar" hidden>Keluar</button>
-    </div>
-  </header>
-  <p id="status" role="status"></p>
+  .hero strong { overflow-wrap: anywhere; }
+  nav { gap: 6px; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  button, input, select { min-height: 44px; }
+  button { padding-inline: 12px; white-space: normal; }
 
-  <section id="masuk">
-    <h2>Masuk ke akun keluarga</h2>
-    <form id="login">
-      <label>Email <input name="email" type="email" autocomplete="username" required></label>
-      <label>Kata sandi <input name="password" type="password" autocomplete="current-password" required></label>
-      <div class="aksi"><button type="submit">Masuk</button></div>
-    </form>
-  </section>
-
-  <div id="aplikasi" hidden>
-    <nav aria-label="Navigasi">
-      <a href="#rekening">Rekening</a><a href="#catat">Catat transaksi</a>
-      <a href="#tagihan">Tagihan</a><a href="#laporan">Laporan</a>
-      <a href="#profil">Profil dan cadangan</a>
-    </nav>
-
-    <section class="hero">
-      <p>Saldo total</p>
-      <strong id="saldo"></strong>
-      <p id="saldo-lama" class="jarak kecil"></p>
-    </section>
-
-    <section id="rekening">
-      <h2>Rekening</h2>
-      <div id="kartu" class="grid"></div>
-      <form id="tambah-bank" class="jarak">
-        <label>Nama rekening baru <input name="nama" maxlength="60" required placeholder="Contoh: Tabungan keluarga"></label>
-        <div class="aksi"><button type="submit">Tambah rekening</button></div>
-      </form>
-    </section>
-
-    <section id="koran" hidden>
-      <h2 id="judul-koran"></h2>
-      <p id="total-koran"></p>
-      <div id="tabel-koran" class="tabel"></div>
-    </section>
-
-    <section id="catat">
-      <h2>Catat transaksi</h2>
-      <form id="transaksi">
-        <div class="grid">
-          <label>Jenis transaksi
-            <select name="jenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select>
-          </label>
-          <label>Rekening <select name="rekening" required></select></label>
-          <label>Nominal rupiah <input name="nominal" type="number" min="1" step="1" required></label>
-          <label>Tanggal <input name="tanggal" type="date" required></label>
-        </div>
-        <div id="rincian-keluar" class="grid" hidden>
-          <label>Jenis pengeluaran
-            <select name="sifat"><option value="tidak-tetap">Tidak tetap</option><option value="rutin">Rutin</option></select>
-          </label>
-          <label id="kolom-tagihan" hidden>Tagihan rutin <select name="tagihan"></select></label>
-          <label id="kolom-bulan-bayar" hidden>Bulan tagihan <input name="bulanTagihan" type="month"></label>
-        </div>
-        <label>Keterangan <input name="keterangan" maxlength="200" required></label>
-        <div class="aksi">
-          <button id="simpan-transaksi" type="submit">Simpan transaksi</button>
-          <button id="batal-transaksi" class="sekunder" type="button" hidden>Batal edit</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="tagihan">
-      <h2>Tagihan rutin</h2>
-      <p id="ringkas-tagihan"></p>
-      <label>Bulan yang dilihat <input id="bulan-tagihan" type="month" required></label>
-      <div id="daftar-tagihan" class="grid jarak"></div>
-      <details class="jarak" id="editor-tagihan">
-        <summary>Tambah atau ubah tagihan rutin</summary>
-        <form id="form-tagihan">
-          <div class="grid">
-            <label>Nama tagihan <input name="nama" required maxlength="60" placeholder="Contoh: Listrik"></label>
-            <label>Perkiraan nominal <input name="nominal" type="number" min="1" step="1" required></label>
-            <label>Tanggal jatuh tempo tiap bulan <input name="hari" type="number" min="1" max="31" step="1" required></label>
-          </div>
-          <div class="aksi">
-            <button id="simpan-tagihan" type="submit">Simpan tagihan</button>
-            <button id="batal-tagihan" class="sekunder" type="button" hidden>Batal edit</button>
-          </div>
-        </form>
-      </details>
-    </section>
-
-    <section id="laporan">
-      <h2>Laporan pengeluaran semua rekening</h2>
-      <div class="layar grid">
-        <label>Periode
-          <select id="mode">
-            <option value="bulan">Pilih bulan</option>
-            <option value="semua">Semua tanggal</option>
-            <option value="rentang">Rentang tanggal</option>
-          </select>
-        </label>
-        <label id="pilih-bulan">Bulan <input id="bulan" type="month"></label>
-        <label id="pilih-awal" hidden>Dari tanggal <input id="awal" type="date"></label>
-        <label id="pilih-akhir" hidden>Sampai tanggal <input id="akhir" type="date"></label>
-      </div>
-      <p id="ringkas-laporan" class="jarak"></p>
-      <div class="aksi layar">
-        <button id="csv">Unduh CSV untuk Excel</button>
-        <button id="pdf" class="sekunder">Simpan PDF</button>
-      </div>
-      <h3 class="jarak">Ringkasan per bulan</h3>
-      <div id="bulanan" class="tabel"></div>
-      <h3 class="jarak">Rincian pengeluaran</h3>
-      <div id="rincian" class="tabel"></div>
-    </section>
-
-    <section>
-      <h2>Riwayat transaksi</h2>
-      <div id="riwayat" class="tabel"></div>
-    </section>
-
-    <section id="profil">
-      <h2>Profil akun dan cadangan</h2>
-      <form id="form-profil">
-        <div class="grid">
-          <label>Email login <input name="email" type="email" readonly></label>
-          <label>Nomor HP <input name="hp" type="tel" maxlength="30" autocomplete="tel"></label>
-          <label>Pekerjaan <input name="pekerjaan" maxlength="70" autocomplete="organization-title"></label>
-        </div>
-        <div class="aksi"><button type="submit">Simpan profil</button></div>
-      </form>
-      <form id="impor" class="jarak">
-        <label>Impor cadangan lama
-          <input name="file" type="file" accept=".json,application/json" required>
-        </label>
-        <p class="kecil">Impor tersedia saat daftar rekening dan transaksi online masih kosong.</p>
-        <div class="aksi">
-          <button type="submit">Impor file JSON</button>
-          <button id="cadangkan" class="sekunder" type="button">Unduh cadangan baru</button>
-        </div>
-      </form>
-    </section>
-  </div>
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-'use strict';
-
-const URL_PROYEK = 'https://tmylrbtremecxzfmksnu.supabase.co';
-const KUNCI_PUBLIK = 'sb_publishable_mO1Z850z0edyqHu8MO-hTg_ZTsK1cHj';
-const TABEL = 'keuangan_keluarga';
-const el = id => document.getElementById(id);
-const uang = new Intl.NumberFormat('id-ID', {
-  style: 'currency', currency: 'IDR', maximumFractionDigits: 0
-});
-const bulanIndonesia = new Intl.DateTimeFormat('id-ID', {
-  month: 'long', year: 'numeric'
-});
-const f = el('transaksi');
-const ft = el('form-tagihan');
-const kosong = () => ({ rekening: {}, transaksi: [], tagihan: [], profil: {} });
-
-let db;
-let akun = null;
-let data = kosong();
-let versi = null;
-let sibuk = false;
-let editTransaksi = '';
-let editTagihan = '';
-let koran = '';
-let laporan = null;
-
-function status(teks, error = false) {
-  el('status').textContent = teks;
-  el('status').dataset.error = String(error);
-}
-
-function tanggal(d = new Date()) {
-  return [String(d.getFullYear()).padStart(4, '0'),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0')].join('-');
-}
-
-function teksTanggal(iso) {
-  return iso ? iso.split('-').reverse().join('/') : 'Tanpa tanggal';
-}
-
-function teksBulan(iso) {
-  if (!iso) return 'Tanpa tanggal';
-  const [tahun, bulan] = iso.split('-').map(Number);
-  return bulanIndonesia.format(new Date(tahun, bulan - 1, 1));
-}
-
-function kode() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)),
-    angka => angka.toString(16).padStart(2, '0')).join('');
-}
-
-function nominal(nilai) {
-  const angka = Number(nilai);
-  if (!Number.isSafeInteger(angka) || angka < 1) {
-    throw new Error('Nominal harus berupa angka rupiah bulat yang lebih besar dari nol.');
+  .tabel { overflow: visible; }
+  .tabel table, .tabel tbody { display: block; width: 100%; }
+  .tabel thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  return angka;
-}
-
-function isian(form) {
-  return Object.fromEntries(new FormData(form));
-}
-
-function pesanError(error) {
-  if (error.code === '42P01' || error.code === 'PGRST205') {
-    return 'Tabel belum ditemukan. Jalankan kode pembuatan tabel di SQL Editor Supabase.';
+  .tabel tbody { display: grid; gap: 10px; }
+  .tabel tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+    background: #fff;
+    border: 1px solid #dbe8df;
+    border-radius: 13px;
+    padding: 12px;
   }
-  if (error.code === '42501') {
-    return 'Akses tabel ditolak. Periksa apakah aturan akses dari SQL sebelumnya sudah dijalankan.';
+  .tabel tbody td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-  if (error.code === 'invalid_credentials') {
-    return 'Email atau kata sandi aplikasi tidak cocok.';
-  }
-  if (error.code === 'email_not_confirmed') {
-    return 'Email akun belum dikonfirmasi di Supabase.';
-  }
-  return error.message || 'Terjadi masalah. Coba lagi.';
-}
-
-function tombol(teks, aksi, sekunder = true) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = teks;
-  if (sekunder) b.className = 'sekunder';
-  b.addEventListener('click', aksi);
-  return b;
-}
-
-function barisAksi(...tombol) {
-  const div = document.createElement('div');
-  div.className = 'aksi';
-  div.append(...tombol);
-  return div;
-}
-
-function tabel(id, judul, baris, angka = []) {
-  const wadah = el(id);
-  wadah.replaceChildren();
-  if (!baris.length) {
-    wadah.textContent = 'Belum ada transaksi untuk ditampilkan.';
-    return;
-  }
-  const t = document.createElement('table');
-  const kepala = t.createTHead().insertRow();
-  judul.forEach((teks, i) => {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = teks;
-    if (angka.includes(i)) th.className = 'angka';
-    kepala.append(th);
-  });
-  const badan = t.createTBody();
-  for (const daftar of baris) {
-    const tr = badan.insertRow();
-    daftar.forEach((isi, i) => {
-      const td = tr.insertCell();
-      if (angka.includes(i)) td.className = 'angka';
-      if (isi instanceof Node) td.append(isi);
-      else td.textContent = isi;
-    });
-  }
-  wadah.append(t);
-}
-
-function isiPilihan(input, pilihan, kosongLabel) {
-  const sebelumnya = input.value;
-  input.replaceChildren(new Option(kosongLabel, ''));
-  for (const [nilai, teks] of pilihan) input.add(new Option(teks, nilai));
-  input.value = pilihan.some(([nilai]) => nilai === sebelumnya) ? sebelumnya : '';
-}
-
-function namaBank(id) {
-  return Object.hasOwn(data.rekening, id) ? data.rekening[id].nama : 'Belum pilih rekening';
-}
-
-function perubahan(t) {
-  return t.jenis === 'masuk' ? t.nominal : -t.nominal;
-}
-
-function dataBaru(isi = {}) {
-  return {
-    rekening: isi.rekening || {},
-    transaksi: Array.isArray(isi.transaksi) ? isi.transaksi : [],
-    tagihan: Array.isArray(isi.tagihan) ? isi.tagihan : [],
-    profil: isi.profil || {}
-  };
-}
-
-async function baca() {
-  const pemilik = akun.id;
-  const hasil = await db.from(TABEL).select('data,versi')
-    .eq('pemilik', pemilik).maybeSingle();
-  if (hasil.error) throw hasil.error;
-  return hasil.data;
-}
-
-function terapkan(baris) {
-  versi = baris?.versi ?? null;
-  data = dataBaru(baris?.data);
-  tampilkan();
-}
-
-async function jalankan(aksi) {
-  if (sibuk) return;
-  sibuk = true;
-  try {
-    await aksi();
-  } catch (error) {
-    status(pesanError(error), true);
-  } finally {
-    sibuk = false;
-  }
-}
-
-async function simpan(ubah, pesan = 'Perubahan tersimpan.') {
-  if (!akun) return false;
-  let berhasil = false;
-  await jalankan(async () => {
-    const baru = JSON.parse(JSON.stringify(data));
-    ubah(baru);
-    let hasil;
-
-    if (versi === null) {
-      hasil = await db.from(TABEL).insert({
-        pemilik: akun.id, data: baru, versi: 0
-      }).select('data,versi').single();
-      if (hasil.error?.code === '23505') {
-        terapkan(await baca());
-        throw new Error('Perangkat lain baru menyimpan data. Periksa perubahan sebelum mencoba lagi.');
-      }
-    } else {
-      hasil = await db.from(TABEL).update({ data: baru, versi: versi + 1 })
-        .eq('pemilik', akun.id).eq('versi', versi)
-        .select('data,versi').maybeSingle();
-    }
-
-    if (hasil.error) throw hasil.error;
-    if (!hasil.data) {
-      terapkan(await baca());
-      throw new Error('Data baru saja diubah dari perangkat lain. Periksa perubahan lalu simpan kembali jika perlu.');
-    }
-    terapkan(hasil.data);
-    status(pesan);
-    berhasil = true;
-  });
-  return berhasil;
-}
-
-function resetTransaksi() {
-  f.reset();
-  f.elements.tanggal.value = tanggal();
-  f.elements.bulanTagihan.value = tanggal().slice(0, 7);
-  editTransaksi = '';
-  el('simpan-transaksi').textContent = 'Simpan transaksi';
-  el('batal-transaksi').hidden = true;
-  tampilkanKolomTransaksi();
-}
-
-function tampilkanKolomTransaksi() {
-  const keluar = f.elements.jenis.value === 'keluar';
-  const rutin = keluar && f.elements.sifat.value === 'rutin';
-  const terkait = rutin && Boolean(f.elements.tagihan.value);
-  el('rincian-keluar').hidden = !keluar;
-  el('kolom-tagihan').hidden = !rutin;
-  el('kolom-bulan-bayar').hidden = !terkait;
-  f.elements.bulanTagihan.required = terkait;
-}
-
-function resetTagihan() {
-  ft.reset();
-  editTagihan = '';
-  el('simpan-tagihan').textContent = 'Simpan tagihan';
-  el('batal-tagihan').hidden = true;
-}
-
-function tampilkanKoran() {
-  const ada = Object.hasOwn(data.rekening, koran);
-  el('koran').hidden = !ada;
-  if (!ada) return;
-
-  let masuk = 0, keluar = 0;
-  const catatan = data.transaksi.filter(t => t.rekening === koran)
-    .sort((a,b) => (a.tanggal || '').localeCompare(b.tanggal || ''));
-  const baris = catatan.map(t => {
-    const pemasukan = t.jenis === 'masuk';
-    if (pemasukan) masuk += t.nominal;
-    else keluar += t.nominal;
-    return [teksTanggal(t.tanggal), t.keterangan,
-      pemasukan ? uang.format(t.nominal) : '—',
-      pemasukan ? '—' : uang.format(t.nominal), uang.format(masuk - keluar)];
-  });
-  el('judul-koran').textContent = `Rekening koran · ${namaBank(koran)}`;
-  el('total-koran').textContent =
-    `Masuk ${uang.format(masuk)} · Keluar ${uang.format(keluar)} · Saldo ${uang.format(masuk-keluar)}`;
-  tabel('tabel-koran',['Tanggal','Keterangan','Masuk','Keluar','Saldo berjalan'],baris,[2,3,4]);
-}
-
-function jatuhTempo(tagihan, bulan) {
-  const [tahun, nomor] = bulan.split('-').map(Number);
-  const hari = Math.min(tagihan.hari, new Date(tahun, nomor, 0).getDate());
-  return `${bulan}-${String(hari).padStart(2,'0')}`;
-}
-
-function unduh(nama, isi, tipe) {
-  const url = URL.createObjectURL(new Blob([isi],{type:tipe}));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nama;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function kalender(tagihan, bulan, jatuh) {
-  const tanggalAcara = jatuh.replace(/-/g,'');
-  const cap = new Date().toISOString().replace(/[-:]|\.\d{3}/g,'');
-  const nama = tagihan.nama.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n')
-    .replace(/[,;]/g, karakter => '\\' + karakter);
-  const isi = [
-    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Keuangan Keluarga//Tagihan//ID',
-    'BEGIN:VEVENT',`UID:${tagihan.id}-${bulan}@keuangan-keluarga.local`,
-    `DTSTAMP:${cap}`,`DTSTART:${tanggalAcara}T090000`,
-    `DTEND:${tanggalAcara}T091500`,`SUMMARY:Bayar ${nama}`,
-    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',
-    `DESCRIPTION:Jatuh tempo ${nama}`,'END:VALARM','END:VEVENT','END:VCALENDAR',''
-  ].join('\r\n');
-  unduh(`pengingat-${bulan}.ics`,isi,'text/calendar;charset=utf-8');
-}
-
-function tampilkanTagihan() {
-  const bulan = el('bulan-tagihan').value;
-  const wadah = el('daftar-tagihan');
-  wadah.replaceChildren();
-  if (!bulan) {
-    el('ringkas-tagihan').textContent = 'Pilih bulan untuk melihat tagihan.';
-    return;
+  .tabel tbody td::before {
+    display: block;
+    margin-bottom: 3px;
+    color: #486357;
+    font-size: .75rem;
+    font-weight: 700;
   }
 
-  const pengeluaran = data.transaksi.filter(t =>
-    t.jenis === 'keluar' && t.tanggal?.slice(0,7) === bulan);
-  const rutin = pengeluaran.filter(t => t.sifat === 'rutin').reduce((n,t) => n+t.nominal,0);
-  const tidakTetap = pengeluaran.filter(t => t.sifat === 'tidak-tetap').reduce((n,t) => n+t.nominal,0);
-  const anggaran = data.tagihan.reduce((n,t) => n+t.nominal,0);
-  el('ringkas-tagihan').textContent =
-    `${teksBulan(bulan)} · Perkiraan tagihan ${uang.format(anggaran)} · Pengeluaran rutin ${uang.format(rutin)} · Tidak tetap ${uang.format(tidakTetap)}`;
-
-  const hariIni = new Date(tanggal() + 'T00:00:00Z').getTime();
-  const urut = [...data.tagihan].sort((a,b) => a.hari-b.hari);
-  for (const t of urut) {
-    const jatuh = jatuhTempo(t, bulan);
-    const sisaHari = Math.round((new Date(jatuh+'T00:00:00Z').getTime()-hariIni)/86400000);
-    const pembayaran = data.transaksi.filter(item =>
-      item.jenis === 'keluar' && item.tagihan === t.id && item.bulanTagihan === bulan);
-    const totalBayar = pembayaran.reduce((n,item) => n+item.nominal,0);
-    const keadaan = pembayaran.length ? `Pembayaran tercatat ${uang.format(totalBayar)}`
-      : sisaHari < 0 ? 'Lewat jatuh tempo'
-      : sisaHari === 0 ? 'Jatuh tempo hari ini'
-      : sisaHari <= 7 ? `Jatuh tempo dalam ${sisaHari} hari`
-      : 'Belum ada pembayaran';
-
-    const kartu = document.createElement('article');
-    kartu.className = 'kartu tagihan';
-    const judul = document.createElement('strong');
-    judul.textContent = t.nama;
-    const rincian = document.createElement('p');
-    rincian.textContent = `${teksTanggal(jatuh)} · Perkiraan ${uang.format(t.nominal)} · ${keadaan}`;
-    kartu.append(judul,rincian,barisAksi(
-      tombol('Catat pembayaran', () => {
-        resetTransaksi();
-        f.elements.jenis.value = 'keluar';
-        f.elements.sifat.value = 'rutin';
-        f.elements.tagihan.value = t.id;
-        f.elements.bulanTagihan.value = bulan;
-        f.elements.nominal.value = t.nominal;
-        f.elements.keterangan.value = t.nama;
-        tampilkanKolomTransaksi();
-        f.elements.rekening.focus();
-      }, false),
-      tombol('Pengingat kalender', () => kalender(t,bulan,jatuh)),
-      tombol('Edit', () => {
-        editTagihan = t.id;
-        ft.elements.nama.value = t.nama;
-        ft.elements.nominal.value = t.nominal;
-        ft.elements.hari.value = t.hari;
-        el('editor-tagihan').open = true;
-        el('simpan-tagihan').textContent = 'Simpan perubahan';
-        el('batal-tagihan').hidden = false;
-        ft.elements.nama.focus();
-      })
-    ));
-    wadah.append(kartu);
+  #riwayat td:nth-child(3), #rincian td:nth-child(3) {
+    grid-area: 1 / 1;
+    font-weight: 700;
   }
-  if (!urut.length) wadah.textContent = 'Belum ada tagihan rutin.';
+  #riwayat td:nth-child(5), #rincian td:nth-child(5) {
+    grid-area: 1 / 2;
+    color: #185541;
+    text-align: right;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  #riwayat td:nth-child(1), #rincian td:nth-child(1) { grid-area: 2 / 1; }
+  #riwayat td:nth-child(2), #rincian td:nth-child(2) { grid-area: 2 / 2; }
+  #riwayat td:nth-child(4), #rincian td:nth-child(4) {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  #riwayat td:nth-child(6) {
+    grid-column: 1 / -1;
+    border-top: 1px solid #e3ece5;
+    padding-top: 9px;
+  }
+  #riwayat td:nth-child(1)::before,
+  #rincian td:nth-child(1)::before,
+  #tabel-koran td:nth-child(1)::before { content: "Tanggal"; }
+  #riwayat td:nth-child(2)::before,
+  #rincian td:nth-child(2)::before { content: "Rekening"; }
+  #riwayat td:nth-child(4)::before,
+  #rincian td:nth-child(4)::before { content: "Jenis pengeluaran / pemasukan"; }
+
+  #bulanan td:first-child { grid-column: 1 / -1; font-weight: 700; }
+  #bulanan td:nth-child(2)::before { content: "Rutin"; }
+  #bulanan td:nth-child(3)::before { content: "Tidak tetap"; }
+  #bulanan td:nth-child(4)::before { content: "Belum dikategorikan"; }
+  #bulanan td:nth-child(5)::before { content: "Total pengeluaran"; }
+  #bulanan td:nth-child(5) { font-weight: 750; }
+
+  #tabel-koran td:nth-child(2)::before { content: "Keterangan"; }
+  #tabel-koran td:nth-child(3)::before { content: "Uang masuk"; }
+  #tabel-koran td:nth-child(4)::before { content: "Uang keluar"; }
+  #tabel-koran td:nth-child(5) {
+    grid-column: 1 / -1;
+    border-top: 1px solid #e3ece5;
+    padding-top: 8px;
+    font-weight: 750;
+  }
+  #tabel-koran td:nth-child(5)::before { content: "Saldo berjalan"; }
+}
+'@
+
+if ($html -notmatch '<!doctype html>' -or $html -notmatch '</style>') {
+  throw 'File index.html belum berhasil dibaca. Hentikan sebelum mengedit GitHub.'
 }
 
-function sifat(t) {
-  if (t.jenis !== 'keluar') return 'Pemasukan';
-  if (t.sifat === 'rutin') return 'Rutin';
-  if (t.sifat === 'tidak-tetap') return 'Tidak tetap';
-  return 'Belum dikategorikan';
+if ($html -notmatch '/\* Tampilan kartu untuk HP \*/') {
+  $html = $html.Replace('</style>', "$css`r`n</style>")
 }
 
-function tampilkanLaporan() {
-  const mode = el('mode').value;
-  const bulan = el('bulan').value;
-  const awal = el('awal').value;
-  const akhir = el('akhir').value;
-  el('pilih-bulan').hidden = mode !== 'bulan';
-  el('pilih-awal').hidden = mode !== 'rentang';
-  el('pilih-akhir').hidden = mode !== 'rentang';
-
-  let label = 'Semua tanggal';
-  let info = '';
-  if (mode === 'bulan') {
-    if (!bulan) info = 'Pilih bulan.';
-    else label = teksBulan(bulan);
-  }
-  if (mode === 'rentang') {
-    if (!awal || !akhir || awal > akhir) info = 'Isi rentang tanggal yang valid.';
-    else label = `${teksTanggal(awal)} – ${teksTanggal(akhir)}`;
-  }
-
-  const baris = info ? [] : data.transaksi.filter(t => {
-    if (t.jenis !== 'keluar') return false;
-    if (mode === 'semua') return true;
-    if (!t.tanggal) return false;
-    if (mode === 'bulan') return t.tanggal.slice(0,7) === bulan;
-    return t.tanggal >= awal && t.tanggal <= akhir;
-  }).sort((a,b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
-
-  const ringkasan = new Map();
-  const total = [0,0,0];
-  for (const t of baris) {
-    const k = t.tanggal?.slice(0,7) || '';
-    const kelompok = ringkasan.get(k) || [0,0,0];
-    const i = t.sifat === 'rutin' ? 0 : t.sifat === 'tidak-tetap' ? 1 : 2;
-    kelompok[i] += t.nominal;
-    total[i] += t.nominal;
-    ringkasan.set(k,kelompok);
-  }
-
-  const judulBulan = ['Bulan','Rutin','Tidak tetap','Belum dikategorikan','Total'];
-  const judulRinci = ['Tanggal','Rekening','Keterangan','Jenis','Nominal'];
-  const rekap = [...ringkasan].map(([k,n]) => [teksBulan(k),...n,n.reduce((a,b)=>a+b,0)]);
-  const rincian = baris.map(t => [t.tanggal || '',namaBank(t.rekening),t.keterangan,sifat(t),t.nominal]);
-  const jumlah = total.reduce((a,b)=>a+b,0);
-
-  tabel('bulanan',judulBulan,rekap.map(([label,...angka]) =>
-    [label,...angka.map(n=>uang.format(n))]),[1,2,3,4]);
-  tabel('rincian',judulRinci,rincian.map(([tgl,bank,ket,jenis,n]) =>
-    [teksTanggal(tgl),bank,ket,jenis,uang.format(n)]),[4]);
-
-  el('ringkas-laporan').textContent = info ||
-    `${label} · Total ${uang.format(jumlah)} · Rutin ${uang.format(total[0])} · Tidak tetap ${uang.format(total[1])} · Belum dikategorikan ${uang.format(total[2])}`;
-  el('csv').disabled = el('pdf').disabled = !baris.length;
-  laporan = baris.length ? {label,jumlah,judulBulan,judulRinci,rekap,rincian} : null;
-}
-
-function tampilkan() {
-  const saldoBank = new Map(Object.keys(data.rekening).map(id => [id,0]));
-  let total = 0, belum = 0, jumlahBelum = 0;
-  for (const t of data.transaksi) {
-    const mutasi = perubahan(t);
-    total += mutasi;
-    if (saldoBank.has(t.rekening)) saldoBank.set(t.rekening,saldoBank.get(t.rekening)+mutasi);
-    else { belum += mutasi; jumlahBelum++; }
-  }
-  el('saldo').textContent = uang.format(total);
-  el('saldo-lama').textContent = jumlahBelum ? `Saldo tanpa rekening ${uang.format(belum)}` : '';
-
-  const wadah = el('kartu');
-  wadah.replaceChildren();
-  const daftar = Object.entries(data.rekening);
-  for (const [id, bank] of daftar) {
-    const kartu = document.createElement('article');
-    kartu.className = 'kartu';
-    const judul = document.createElement('span');
-    judul.textContent = bank.nama;
-    const nominal = document.createElement('strong');
-    nominal.textContent = uang.format(saldoBank.get(id));
-
-    kartu.append(judul,nominal,barisAksi(
-      tombol('Rekening koran', () => {
-        koran = id;
-        tampilkanKoran();
-        el('koran').scrollIntoView({block:'start'});
-      }),
-      tombol('Ubah nama', () => {
-        const nama = prompt('Nama rekening baru',bank.nama)?.trim();
-        if (nama) simpan(d => {
-          if (!Object.hasOwn(d.rekening,id)) throw new Error('Rekening sudah berubah.');
-          d.rekening[id].nama = nama;
-        });
-      })
-    ));
-    wadah.append(kartu);
-  }
-  if (!daftar.length) wadah.textContent = 'Tambah rekening atau impor cadangan lama.';
-  isiPilihan(f.elements.rekening,daftar.map(([id,b])=>[id,b.nama]),'Pilih rekening');
-  isiPilihan(f.elements.tagihan,data.tagihan.map(t=>[t.id,t.nama]),'Tanpa memilih tagihan');
-  tampilkanKolomTransaksi();
-  tampilkanKoran();
-  tampilkanTagihan();
-  tampilkanLaporan();
-
-  const riwayat = [...data.transaksi].reverse().map(t => [
-    teksTanggal(t.tanggal),namaBank(t.rekening),t.keterangan,sifat(t),
-    uang.format(perubahan(t)),barisAksi(
-      tombol('Edit', () => {
-        resetTransaksi();
-        editTransaksi = t.id;
-        for (const nama of ['jenis','rekening','tanggal','nominal','keterangan','tagihan']) {
-          f.elements[nama].value = t[nama] ?? '';
-        }
-        f.elements.sifat.value = t.jenis === 'keluar' && !t.sifat
-          ? 'belum' : (t.sifat || 'tidak-tetap');
-        if (t.jenis === 'keluar' && !t.sifat) f.elements.sifat.value = 'belum';
-        f.elements.bulanTagihan.value = t.bulanTagihan || t.tanggal?.slice(0,7) || tanggal().slice(0,7);
-        el('simpan-transaksi').textContent = 'Simpan perubahan';
-        el('batal-transaksi').hidden = false;
-        tampilkanKolomTransaksi();
-        f.elements.keterangan.focus();
-      }),
-      tombol('Hapus', () => {
-        if (confirm(`Hapus transaksi "${t.keterangan}"?`)) {
-          simpan(d => { d.transaksi = d.transaksi.filter(item=>item.id!==t.id); });
-        }
-      })
-    )
-  ]);
-  tabel('riwayat',['Tanggal','Rekening','Keterangan','Jenis','Perubahan','Tindakan'],riwayat,[4]);
-}
-
-function isiProfil() {
-  const profil = el('form-profil').elements;
-  profil.email.value = akun.email || '';
-  profil.hp.value = data.profil.hp || '';
-  profil.pekerjaan.value = data.profil.pekerjaan || '';
-}
-
-async function bukaAkun(user) {
-  akun = user;
-  const baris = await baca();
-  terapkan(baris);
-  isiProfil();
-  el('masuk').hidden = true;
-  el('aplikasi').hidden = false;
-  el('keluar').hidden = false;
-  el('segarkan').hidden = false;
-  status('Terhubung. Perubahan tersimpan online.');
-}
-
-el('login').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!db) return;
-  jalankan(async () => {
-    status('Sedang masuk…');
-    const {email,password} = isian(event.currentTarget || el('login'));
-    const hasil = await db.auth.signInWithPassword({email:email.trim(),password});
-    if (hasil.error) throw hasil.error;
-    el('login').reset();
-    await bukaAkun(hasil.data.user);
-  });
-});
-
-el('keluar').addEventListener('click', () => jalankan(async () => {
-  const {error} = await db.auth.signOut({scope:'local'});
-  if (error) throw error;
-  akun = null;
-  data = kosong();
-  versi = null;
-  koran = '';
-  laporan = null;
-  resetTransaksi();
-  resetTagihan();
-  el('form-profil').reset();
-  el('impor').reset();
-  tampilkan();
-  el('aplikasi').hidden = el('keluar').hidden = el('segarkan').hidden = true;
-  el('masuk').hidden = false;
-  status('Anda sudah keluar di perangkat ini.');
-}));
-
-el('segarkan').addEventListener('click', () => jalankan(async () => {
-  if (!akun) return;
-  terapkan(await baca());
-  isiProfil();
-  status('Data terbaru dimuat.');
-}));
-
-setInterval(() => {
-  if (!akun || sibuk || document.hidden || el('aplikasi').hidden) return;
-  jalankan(async () => {
-    const baris = await baca();
-    if ((baris?.versi ?? null) !== versi) {
-      terapkan(baris);
-      if (!el('form-profil').contains(document.activeElement)) isiProfil();
-      status('Data dari perangkat lain sudah diperbarui.');
-    }
-  });
-},12000);
-
-el('tambah-bank').addEventListener('submit', async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const nama = form.elements.nama.value.trim();
-  if (!nama) return status('Isi nama rekening.',true);
-  const id = 'rekening-' + kode();
-  if (await simpan(d => { d.rekening[id] = {nama}; })) {
-    form.reset();
-    f.elements.rekening.value = id;
-  }
-});
-
-f.elements.sifat.add(new Option('Belum dikategorikan','belum'));
-for (const nama of ['jenis','sifat','tagihan']) {
-  f.elements[nama].addEventListener('change',tampilkanKolomTransaksi);
-}
-el('batal-transaksi').addEventListener('click',resetTransaksi);
-f.addEventListener('submit',async event => {
-  event.preventDefault();
-  const nilai = isian(f);
-  const idSebelumnya = editTransaksi;
-  try {
-    const item = {
-      id: idSebelumnya || kode(),
-      jenis: nilai.jenis,
-      rekening: nilai.rekening,
-      tanggal: nilai.tanggal,
-      nominal: nominal(nilai.nominal),
-      keterangan: nilai.keterangan.trim()
-    };
-    if (!item.keterangan || !Object.hasOwn(data.rekening,item.rekening)) {
-      throw new Error('Pilih rekening dan isi keterangan.');
-    }
-    if (item.jenis === 'keluar') {
-      if (nilai.sifat !== 'belum') item.sifat = nilai.sifat;
-      if (nilai.sifat === 'rutin' && nilai.tagihan) {
-        item.tagihan = nilai.tagihan;
-        item.bulanTagihan = nilai.bulanTagihan;
-      }
-    }
-    const berhasil = await simpan(d => {
-      if (!idSebelumnya) {
-        d.transaksi.push(item);
-        return;
-      }
-      const posisi = d.transaksi.findIndex(t => t.id === idSebelumnya);
-      if (posisi < 0) throw new Error('Transaksi sudah dihapus dari perangkat lain.');
-      d.transaksi[posisi] = item;
-    });
-    if (berhasil) resetTransaksi();
-  } catch (error) {
-    status(pesanError(error),true);
-  }
-});
-
-el('batal-tagihan').addEventListener('click',resetTagihan);
-ft.addEventListener('submit',async event => {
-  event.preventDefault();
-  const nilai = isian(ft);
-  const idLama = editTagihan;
-  try {
-    const tagihan = {
-      id:idLama || kode(),nama:nilai.nama.trim(),
-      nominal:nominal(nilai.nominal),hari:Number(nilai.hari)
-    };
-    if (!tagihan.nama || !Number.isInteger(tagihan.hari) || tagihan.hari<1 || tagihan.hari>31) {
-      throw new Error('Isi nama tagihan dan tanggal jatuh tempo dari 1 sampai 31.');
-    }
-    const berhasil = await simpan(d => {
-      if (!idLama) d.tagihan.push(tagihan);
-      else {
-        const posisi = d.tagihan.findIndex(t=>t.id===idLama);
-        if (posisi<0) throw new Error('Tagihan sudah berubah di perangkat lain.');
-        d.tagihan[posisi] = tagihan;
-      }
-    });
-    if (berhasil) resetTagihan();
-  } catch (error) {
-    status(pesanError(error),true);
-  }
-});
-
-el('form-profil').addEventListener('submit', event => {
-  event.preventDefault();
-  const nilai = isian(event.currentTarget);
-  simpan(d => { d.profil = {hp:nilai.hp.trim(),pekerjaan:nilai.pekerjaan.trim()}; });
-});
-
-el('impor').addEventListener('submit', async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  try {
-    const file = form.elements.file.files[0];
-    if (!file) return;
-    const cadangan = JSON.parse(await file.text());
-    if (!cadangan.rekening || typeof cadangan.rekening !== 'object' ||
-        Array.isArray(cadangan.rekening) || !Array.isArray(cadangan.transaksi)) {
-      throw new Error('Pilih file cadangan Keuangan Keluarga yang berisi rekening dan transaksi.');
-    }
-    const rekening = Object.fromEntries(Object.entries(cadangan.rekening).map(([id,r]) => {
-      if (typeof r?.nama !== 'string' || !r.nama.trim()) throw new Error('Ada nama rekening yang tidak valid.');
-      return [id,{nama:r.nama.trim()}];
-    }));
-    const transaksi = cadangan.transaksi.map(t => {
-      if (!['masuk','keluar'].includes(t?.jenis) || typeof t.keterangan !== 'string' ||
-          (t.tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(t.tanggal))) {
-        throw new Error('Ada transaksi dengan format yang tidak valid.');
-      }
-      return {
-        id:kode(),jenis:t.jenis,nominal:nominal(t.nominal),keterangan:t.keterangan,
-        tanggal:t.tanggal || '',rekening:typeof t.rekening === 'string' ? t.rekening : '',
-        sifat:['rutin','tidak-tetap'].includes(t.sifat) ? t.sifat : undefined,
-        tagihan:typeof t.tagihan === 'string' ? t.tagihan : undefined,
-        bulanTagihan:typeof t.bulanTagihan === 'string' ? t.bulanTagihan : undefined
-      };
-    });
-    const tagihan = Array.isArray(cadangan.tagihan) ? cadangan.tagihan : [];
-    for (const t of tagihan) {
-      if (typeof t?.id !== 'string' || typeof t.nama !== 'string' ||
-          !Number.isInteger(t.hari) || t.hari<1 || t.hari>31) {
-        throw new Error('Ada tagihan cadangan yang tidak valid.');
-      }
-      nominal(t.nominal);
-    }
-    const profil = {};
-    for (const kolom of ['hp','pekerjaan']) {
-      if (typeof cadangan.profil?.[kolom] === 'string') profil[kolom] = cadangan.profil[kolom];
-    }
-    const berhasil = await simpan(d => {
-      if (Object.keys(d.rekening).length || d.transaksi.length ||
-          (d.tagihan.length && tagihan.length)) {
-        throw new Error('Data online sudah ada. Impor dihentikan agar data tidak tertimpa.');
-      }
-      d.rekening = rekening;
-      d.transaksi = transaksi;
-      if (tagihan.length) d.tagihan = tagihan;
-      d.profil = {...profil,...d.profil};
-    },`Impor selesai. ${transaksi.length} transaksi dimuat.`);
-    if (berhasil) { form.reset(); isiProfil(); }
-  } catch (error) {
-    status(pesanError(error),true);
-  }
-});
-
-el('cadangkan').addEventListener('click', () =>
-  unduh('cadangan-keuangan-keluarga.json',JSON.stringify(data,null,2),'application/json'));
-
-el('bulan-tagihan').addEventListener('change',tampilkanTagihan);
-for (const id of ['mode','bulan','awal','akhir']) el(id).addEventListener('change',tampilkanLaporan);
-el('pdf').addEventListener('click', () => window.print());
-
-function selCsv(nilai) {
-  if (typeof nilai === 'number') return String(nilai);
-  let teks = String(nilai);
-  if (/^\s*[=+\-@]|^[\t\r\n]/.test(teks)) teks = "'" + teks;
-  return '"' + teks.replace(/"/g,'""') + '"';
-}
-
-el('csv').addEventListener('click', () => {
-  if (!laporan) return;
-  const r = laporan;
-  const isi = [
-    ['Laporan pengeluaran semua rekening'],['Periode',r.label],['Total (Rp)',r.jumlah],
-    [],r.judulBulan,...r.rekap,[],r.judulRinci,...r.rincian
-  ];
-  const csv = '\uFEFF'+isi.map(baris=>baris.map(selCsv).join(';')).join('\r\n');
-  unduh(`pengeluaran-${tanggal()}.csv`,csv,'text/csv;charset=utf-8');
-});
-
-el('bulan').value = el('bulan-tagihan').value = tanggal().slice(0,7);
-resetTransaksi();
-
-if (!window.supabase) {
-  status('Pustaka Supabase belum termuat. Sambungkan internet lalu muat ulang halaman.',true);
-} else if (!KUNCI_PUBLIK.startsWith('sb_publishable_') && !KUNCI_PUBLIK.startsWith('eyJ')) {
-  status('Tempel Publishable key Supabase di baris KUNCI_PUBLIK pada file HTML.',true);
-} else {
-  db = window.supabase.createClient(URL_PROYEK,KUNCI_PUBLIK);
-  jalankan(async () => {
-    const {data,error} = await db.auth.getSession();
-    if (error) throw error;
-    if (data.session) await bukaAkun(data.session.user);
-  });
-}
-</script>
-</body>
-</html>
+Set-Clipboard -Value $html -ErrorAction Stop
+Write-Host 'Kode HTML lengkap sudah siap. Buka editor GitHub, tekan Ctrl+A lalu Ctrl+V.'
