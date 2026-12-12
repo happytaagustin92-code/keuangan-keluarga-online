@@ -5,19 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153c33">
   <title>Keuangan Keluarga</title>
-  <style id="tampilan-hp">
-    @media screen and (max-width: 700px) {
-      body {
-        background: #edf3ef;
-        font-size: 16px;
+
+  <style id="tampilan-baru">
+    @media screen {
+      #aplikasi > section.panel-tertutup { display: none; }
+
+      #aplikasi > nav .menu-panel {
+        min-height: 44px;
+        padding: 9px 14px;
+        border: 1px solid #d3e1d6;
+        border-radius: 24px;
+        background: #e6eee4;
+        color: #195746;
+        font-weight: 650;
       }
 
+      #aplikasi > nav .menu-panel[aria-expanded="true"] {
+        background: #195746;
+        border-color: #195746;
+        color: white;
+      }
+    }
+
+    @media screen and (max-width: 700px) {
+      body { background: #edf3ef; font-size: 16px; }
       main { padding: 16px 12px 36px; }
       h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
       h2 { font-size: 1.3rem; }
       section, details { padding: 14px; border-radius: 16px; }
       button, input, select { min-height: 44px; }
-      nav a { display: inline-flex; align-items: center; min-height: 44px; }
+
+      #aplikasi > nav { gap: 6px; }
+      #aplikasi > nav .menu-panel {
+        padding-inline: 11px;
+        font-size: .88rem;
+      }
 
       .hero {
         padding: 20px;
@@ -109,10 +131,77 @@
 <body style="margin:24px;font:16px system-ui,sans-serif;color:#153c33">
   <p id="pesan-muat" role="status">Membuka Keuangan Keluarga…</p>
   <noscript>Aktifkan JavaScript di browser untuk membuka aplikasi.</noscript>
+
+  <script id="kode-menu" type="text/plain">
+    (() => {
+      const aplikasi = document.getElementById('aplikasi');
+      const navigasi = aplikasi.querySelector('nav');
+      const mutasi = document.getElementById('koran');
+      const riwayat = document.getElementById('riwayat').closest('section');
+      riwayat.id = 'panel-riwayat';
+
+      const menu = [
+        ['rekening', 'Rekening'],
+        ['catat', 'Catat transaksi'],
+        ['tagihan', 'Tagihan'],
+        ['laporan', 'Laporan'],
+        ['panel-riwayat', 'Riwayat'],
+        ['profil', 'Profil dan cadangan']
+      ].map(([id, label]) => {
+        const bagian = document.getElementById(id);
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.className = 'menu-panel';
+        tombol.textContent = label;
+        tombol.setAttribute('aria-controls', id);
+        return { id, bagian, tombol };
+      });
+
+      let aktif = '';
+
+      function bukaPanel(id) {
+        aktif = id;
+        for (const { id: nama, bagian, tombol } of menu) {
+          const terbuka = nama === id;
+          bagian.classList.toggle('panel-tertutup', !terbuka);
+          tombol.setAttribute('aria-expanded', String(terbuka));
+        }
+        mutasi.classList.toggle('panel-tertutup', id !== 'rekening');
+      }
+
+      navigasi.replaceChildren();
+      for (const { id, tombol } of menu) {
+        tombol.addEventListener('click', () => bukaPanel(aktif === id ? '' : id));
+        navigasi.append(tombol);
+      }
+
+      // Buka formulir sebelum aksi bawaan mengisi dan memfokuskan kolom.
+      aplikasi.addEventListener('click', (event) => {
+        const tombol = event.target.closest('button');
+        if (!tombol) return;
+
+        if (tombol.closest('#tagihan') && tombol.textContent === 'Catat pembayaran') {
+          bukaPanel('catat');
+        }
+
+        if (tombol.closest('#riwayat') && tombol.textContent === 'Edit') {
+          bukaPanel('catat');
+        }
+      }, true);
+
+      bukaPanel('');
+
+      new MutationObserver(() => {
+        if (aplikasi.hidden) bukaPanel('');
+      }).observe(aplikasi, { attributes: true, attributeFilter: ['hidden'] });
+    })();
+  </script>
+
   <script>
     async function bukaAplikasi() {
       const pesan = document.getElementById('pesan-muat');
-      const tampilan = document.getElementById('tampilan-hp').outerHTML;
+      const tampilan = document.getElementById('tampilan-baru').outerHTML;
+      const menu = document.getElementById('kode-menu').textContent;
       const sumber = 'https://raw.githubusercontent.com/happytaagustin92-code/keuangan-keluarga-online/a2ba6ee24ba1c18f7b1b1a0bffab41b5a4f44dbb/index.html';
 
       try {
@@ -120,11 +209,15 @@
         if (!respons.ok) throw new Error('File aplikasi gagal dimuat');
 
         const html = await respons.text();
-        if (!/^\s*<!doctype html>/i.test(html) || !/<\/head>/i.test(html)) {
+        if (!/^\s*<!doctype html>/i.test(html) ||
+            !/<\/head>/i.test(html) || !/<\/body>/i.test(html)) {
           throw new Error('Isi file aplikasi tidak sesuai');
         }
 
-        const halaman = html.replace(/<\/head>/i, penutup => tampilan + '\n' + penutup);
+        const halaman = html
+          .replace(/<\/head>/i, penutup => tampilan + '\n' + penutup)
+          .replace(/<\/body>/i, penutup => '<script>' + menu + '<' + '/script>\n' + penutup);
+
         document.open();
         document.write(halaman);
         document.close();
