@@ -3,16 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#153c33">
   <title>Keuangan Keluarga</title>
-
-  <style id="tampilan-baru">
+  <style id="gaya-panel">
     @media screen {
-      #aplikasi > section.panel-tertutup { display: none; }
+      #aplikasi > section.panel-tertutup { display: none !important; }
 
       #aplikasi > nav .menu-panel {
         min-height: 44px;
-        padding: 9px 14px;
+        padding: 8px 13px;
         border: 1px solid #d3e1d6;
         border-radius: 24px;
         background: #e6eee4;
@@ -22,30 +20,17 @@
 
       #aplikasi > nav .menu-panel[aria-expanded="true"] {
         background: #195746;
-        border-color: #195746;
         color: white;
       }
+
+      #panel-riwayat > button { margin-bottom: 14px; }
     }
 
     @media screen and (max-width: 700px) {
-      body { background: #edf3ef; font-size: 16px; }
+      body { background: #edf3ef; }
       main { padding: 16px 12px 36px; }
-      h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
-      h2 { font-size: 1.3rem; }
       section, details { padding: 14px; border-radius: 16px; }
       button, input, select { min-height: 44px; }
-
-      #aplikasi > nav { gap: 6px; }
-      #aplikasi > nav .menu-panel {
-        padding-inline: 11px;
-        font-size: .88rem;
-      }
-
-      .hero {
-        padding: 20px;
-        background: linear-gradient(140deg, #123b31, #216751);
-      }
-      .hero strong { overflow-wrap: anywhere; }
 
       .tabel { overflow: visible; }
       .tabel table, .tabel tbody { display: block; width: 100%; }
@@ -55,7 +40,6 @@
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
-        white-space: nowrap;
       }
       .tabel tbody { display: grid; gap: 10px; }
       .tabel tbody tr {
@@ -90,19 +74,14 @@
       }
       #riwayat td:nth-child(5), #rincian td:nth-child(5) {
         grid-area: 1 / 2;
-        color: #185541;
         text-align: right;
+        color: #185541;
         font-weight: 750;
-        font-variant-numeric: tabular-nums;
       }
       #riwayat td:nth-child(1), #rincian td:nth-child(1) { grid-area: 2 / 1; }
       #riwayat td:nth-child(2), #rincian td:nth-child(2) { grid-area: 2 / 2; }
       #riwayat td:nth-child(4), #rincian td:nth-child(4) { grid-area: 3 / 1 / 4 / -1; }
-      #riwayat td:nth-child(6) {
-        grid-area: 4 / 1 / 5 / -1;
-        padding-top: 8px;
-        border-top: 1px solid #e3ece5;
-      }
+      #riwayat td:nth-child(6) { grid-area: 4 / 1 / 5 / -1; }
 
       #riwayat td:nth-child(1)::before,
       #rincian td:nth-child(1)::before,
@@ -112,8 +91,7 @@
       #riwayat td:nth-child(4)::before,
       #rincian td:nth-child(4)::before { content: "Jenis transaksi"; }
 
-      #bulanan td:first-child,
-      #tabel-koran td:nth-child(5) {
+      #bulanan td:first-child, #tabel-koran td:nth-child(5) {
         grid-column: 1 / -1;
         font-weight: 750;
       }
@@ -130,69 +108,86 @@
 </head>
 <body style="margin:24px;font:16px system-ui,sans-serif;color:#153c33">
   <p id="pesan-muat" role="status">Membuka Keuangan Keluarga…</p>
-  <noscript>Aktifkan JavaScript di browser untuk membuka aplikasi.</noscript>
+  <noscript>Aktifkan JavaScript untuk membuka aplikasi.</noscript>
 
-  <script id="kode-menu" type="text/plain">
+  <script id="kode-panel" type="text/plain">
     (() => {
       const aplikasi = document.getElementById('aplikasi');
       const navigasi = aplikasi.querySelector('nav');
-      const mutasi = document.getElementById('koran');
       const riwayat = document.getElementById('riwayat').closest('section');
+      const formulir = document.getElementById('catat');
+      const koran = document.getElementById('koran');
       riwayat.id = 'panel-riwayat';
+      riwayat.after(formulir);
 
       const menu = [
-        ['rekening', 'Rekening'],
-        ['catat', 'Catat transaksi'],
-        ['tagihan', 'Tagihan'],
-        ['laporan', 'Laporan'],
-        ['panel-riwayat', 'Riwayat'],
-        ['profil', 'Profil dan cadangan']
-      ].map(([id, label]) => {
-        const bagian = document.getElementById(id);
+        ['rekening', 'Rekening', ['rekening', 'koran']],
+        ['transaksi', 'Transaksi', ['panel-riwayat']],
+        ['tagihan', 'Tagihan', ['tagihan']],
+        ['laporan', 'Laporan', ['laporan']],
+        ['profil', 'Profil dan cadangan', ['profil']]
+      ].map(([nama, label, panel]) => {
         const tombol = document.createElement('button');
         tombol.type = 'button';
         tombol.className = 'menu-panel';
         tombol.textContent = label;
-        tombol.setAttribute('aria-controls', id);
-        return { id, bagian, tombol };
+        tombol.setAttribute('aria-controls', panel.join(' '));
+        return { nama, panel, tombol };
       });
 
-      let aktif = '';
+      const semuaPanel = [...menu.flatMap(item => item.panel), 'catat'];
+      let menuAktif = '';
 
-      function bukaPanel(id) {
-        aktif = id;
-        for (const { id: nama, bagian, tombol } of menu) {
-          const terbuka = nama === id;
-          bagian.classList.toggle('panel-tertutup', !terbuka);
-          tombol.setAttribute('aria-expanded', String(terbuka));
+      function bukaMenu(nama, bukaFormulir = false) {
+        menuAktif = nama;
+        const terlihat = new Set(menu.find(item => item.nama === nama)?.panel ?? []);
+        if (nama === 'transaksi' && bukaFormulir) terlihat.add('catat');
+
+        for (const id of semuaPanel) {
+          document.getElementById(id).classList.toggle('panel-tertutup', !terlihat.has(id));
         }
-        mutasi.classList.toggle('panel-tertutup', id !== 'rekening');
+        for (const item of menu) {
+          item.tombol.setAttribute('aria-expanded', String(item.nama === nama));
+        }
       }
 
       navigasi.replaceChildren();
-      for (const { id, tombol } of menu) {
-        tombol.addEventListener('click', () => bukaPanel(aktif === id ? '' : id));
+      for (const { nama, tombol } of menu) {
+        tombol.addEventListener('click', () => {
+          bukaMenu(menuAktif === nama ? '' : nama);
+        });
         navigasi.append(tombol);
       }
 
-      // Buka formulir sebelum aksi bawaan mengisi dan memfokuskan kolom.
+      const catatBaru = document.createElement('button');
+      catatBaru.type = 'button';
+      catatBaru.textContent = 'Catat transaksi baru';
+      catatBaru.addEventListener('click', () => {
+        bukaMenu('transaksi', true);
+        resetTransaksi();
+        formulir.scrollIntoView({ block: 'start' });
+        formulir.querySelector('select').focus({ preventScroll: true });
+      });
+      riwayat.querySelector('h2').after(catatBaru);
+
       aplikasi.addEventListener('click', (event) => {
         const tombol = event.target.closest('button');
         if (!tombol) return;
 
-        if (tombol.closest('#tagihan') && tombol.textContent === 'Catat pembayaran') {
-          bukaPanel('catat');
+        if (riwayat.contains(tombol) && tombol.textContent === 'Edit') {
+          bukaMenu('transaksi', true);
         }
-
-        if (tombol.closest('#riwayat') && tombol.textContent === 'Edit') {
-          bukaPanel('catat');
+        if (tombol.closest('#tagihan') && tombol.textContent === 'Catat pembayaran') {
+          bukaMenu('transaksi', true);
         }
       }, true);
 
-      bukaPanel('');
-
+      bukaMenu('');
       new MutationObserver(() => {
-        if (aplikasi.hidden) bukaPanel('');
+        if (aplikasi.hidden) {
+          bukaMenu('');
+          koran.hidden = true;
+        }
       }).observe(aplikasi, { attributes: true, attributeFilter: ['hidden'] });
     })();
   </script>
@@ -200,8 +195,8 @@
   <script>
     async function bukaAplikasi() {
       const pesan = document.getElementById('pesan-muat');
-      const tampilan = document.getElementById('tampilan-baru').outerHTML;
-      const menu = document.getElementById('kode-menu').textContent;
+      const gaya = document.getElementById('gaya-panel').outerHTML;
+      const panel = document.getElementById('kode-panel').textContent;
       const sumber = 'https://raw.githubusercontent.com/happytaagustin92-code/keuangan-keluarga-online/a2ba6ee24ba1c18f7b1b1a0bffab41b5a4f44dbb/index.html';
 
       try {
@@ -215,14 +210,14 @@
         }
 
         const halaman = html
-          .replace(/<\/head>/i, penutup => tampilan + '\n' + penutup)
-          .replace(/<\/body>/i, penutup => '<script>' + menu + '<' + '/script>\n' + penutup);
+          .replace(/<\/head>/i, penutup => gaya + '\n' + penutup)
+          .replace(/<\/body>/i, penutup => '<script>' + panel + '<' + '/script>\n' + penutup);
 
         document.open();
         document.write(halaman);
         document.close();
       } catch (error) {
-        pesan.textContent = 'Aplikasi belum bisa dimuat. Periksa internet, lalu muat ulang halaman.';
+        pesan.textContent = 'Aplikasi belum bisa dimuat. Periksa koneksi, lalu muat ulang.';
         console.error(error);
       }
     }
