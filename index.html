@@ -1,117 +1,140 @@
-$url = 'https://raw.githubusercontent.com/happytaagustin92-code/keuangan-keluarga-online/main/index.html'
-$html = (Invoke-WebRequest -Uri $url -UseBasicParsing -ErrorAction Stop).Content
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153c33">
+  <title>Keuangan Keluarga</title>
+  <style id="tampilan-hp">
+    @media screen and (max-width: 700px) {
+      body {
+        background: #edf3ef;
+        font-size: 16px;
+      }
 
-$css = @'
-/* Tampilan kartu untuk HP */
-@media screen and (max-width: 700px) {
-  body { background: #edf3ef; font-size: 16px; }
-  main { padding: 16px 12px 36px; }
-  h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
-  h2 { font-size: 1.3rem; }
-  section, details { padding: 14px; border-radius: 16px; }
-  .hero {
-    padding: 20px;
-    background: linear-gradient(140deg, #123b31, #216751);
-  }
-  .hero strong { overflow-wrap: anywhere; }
-  nav { gap: 6px; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; }
-  button, input, select { min-height: 44px; }
-  button { padding-inline: 12px; white-space: normal; }
+      main { padding: 16px 12px 36px; }
+      h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); }
+      h2 { font-size: 1.3rem; }
+      section, details { padding: 14px; border-radius: 16px; }
+      button, input, select { min-height: 44px; }
+      nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
-  .tabel { overflow: visible; }
-  .tabel table, .tabel tbody { display: block; width: 100%; }
-  .tabel thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .tabel tbody { display: grid; gap: 10px; }
-  .tabel tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px 12px;
-    background: #fff;
-    border: 1px solid #dbe8df;
-    border-radius: 13px;
-    padding: 12px;
-  }
-  .tabel tbody td {
-    display: block;
-    min-width: 0;
-    border: 0;
-    padding: 0;
-    text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .tabel tbody td::before {
-    display: block;
-    margin-bottom: 3px;
-    color: #486357;
-    font-size: .75rem;
-    font-weight: 700;
-  }
+      .hero {
+        padding: 20px;
+        background: linear-gradient(140deg, #123b31, #216751);
+      }
+      .hero strong { overflow-wrap: anywhere; }
 
-  #riwayat td:nth-child(3), #rincian td:nth-child(3) {
-    grid-area: 1 / 1;
-    font-weight: 700;
-  }
-  #riwayat td:nth-child(5), #rincian td:nth-child(5) {
-    grid-area: 1 / 2;
-    color: #185541;
-    text-align: right;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-  }
-  #riwayat td:nth-child(1), #rincian td:nth-child(1) { grid-area: 2 / 1; }
-  #riwayat td:nth-child(2), #rincian td:nth-child(2) { grid-area: 2 / 2; }
-  #riwayat td:nth-child(4), #rincian td:nth-child(4) {
-    grid-area: 3 / 1 / 4 / -1;
-  }
-  #riwayat td:nth-child(6) {
-    grid-column: 1 / -1;
-    border-top: 1px solid #e3ece5;
-    padding-top: 9px;
-  }
-  #riwayat td:nth-child(1)::before,
-  #rincian td:nth-child(1)::before,
-  #tabel-koran td:nth-child(1)::before { content: "Tanggal"; }
-  #riwayat td:nth-child(2)::before,
-  #rincian td:nth-child(2)::before { content: "Rekening"; }
-  #riwayat td:nth-child(4)::before,
-  #rincian td:nth-child(4)::before { content: "Jenis pengeluaran / pemasukan"; }
+      .tabel { overflow: visible; }
+      .tabel table, .tabel tbody { display: block; width: 100%; }
+      .tabel thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .tabel tbody { display: grid; gap: 10px; }
+      .tabel tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
+        padding: 12px;
+        border: 1px solid #dbe8df;
+        border-radius: 13px;
+        background: #fff;
+      }
+      .tabel tbody td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .tabel tbody td::before {
+        display: block;
+        margin-bottom: 3px;
+        color: #486357;
+        font-size: .75rem;
+        font-weight: 700;
+      }
 
-  #bulanan td:first-child { grid-column: 1 / -1; font-weight: 700; }
-  #bulanan td:nth-child(2)::before { content: "Rutin"; }
-  #bulanan td:nth-child(3)::before { content: "Tidak tetap"; }
-  #bulanan td:nth-child(4)::before { content: "Belum dikategorikan"; }
-  #bulanan td:nth-child(5)::before { content: "Total pengeluaran"; }
-  #bulanan td:nth-child(5) { font-weight: 750; }
+      #riwayat td:nth-child(3), #rincian td:nth-child(3) {
+        grid-area: 1 / 1;
+        font-weight: 700;
+      }
+      #riwayat td:nth-child(5), #rincian td:nth-child(5) {
+        grid-area: 1 / 2;
+        color: #185541;
+        text-align: right;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+      #riwayat td:nth-child(1), #rincian td:nth-child(1) { grid-area: 2 / 1; }
+      #riwayat td:nth-child(2), #rincian td:nth-child(2) { grid-area: 2 / 2; }
+      #riwayat td:nth-child(4), #rincian td:nth-child(4) { grid-area: 3 / 1 / 4 / -1; }
+      #riwayat td:nth-child(6) {
+        grid-area: 4 / 1 / 5 / -1;
+        padding-top: 8px;
+        border-top: 1px solid #e3ece5;
+      }
 
-  #tabel-koran td:nth-child(2)::before { content: "Keterangan"; }
-  #tabel-koran td:nth-child(3)::before { content: "Uang masuk"; }
-  #tabel-koran td:nth-child(4)::before { content: "Uang keluar"; }
-  #tabel-koran td:nth-child(5) {
-    grid-column: 1 / -1;
-    border-top: 1px solid #e3ece5;
-    padding-top: 8px;
-    font-weight: 750;
-  }
-  #tabel-koran td:nth-child(5)::before { content: "Saldo berjalan"; }
-}
-'@
+      #riwayat td:nth-child(1)::before,
+      #rincian td:nth-child(1)::before,
+      #tabel-koran td:nth-child(1)::before { content: "Tanggal"; }
+      #riwayat td:nth-child(2)::before,
+      #rincian td:nth-child(2)::before { content: "Rekening"; }
+      #riwayat td:nth-child(4)::before,
+      #rincian td:nth-child(4)::before { content: "Jenis transaksi"; }
 
-if ($html -notmatch '<!doctype html>' -or $html -notmatch '</style>') {
-  throw 'File index.html belum berhasil dibaca. Hentikan sebelum mengedit GitHub.'
-}
+      #bulanan td:first-child,
+      #tabel-koran td:nth-child(5) {
+        grid-column: 1 / -1;
+        font-weight: 750;
+      }
+      #bulanan td:nth-child(2)::before { content: "Rutin"; }
+      #bulanan td:nth-child(3)::before { content: "Tidak tetap"; }
+      #bulanan td:nth-child(4)::before { content: "Belum dikategorikan"; }
+      #bulanan td:nth-child(5)::before { content: "Total pengeluaran"; }
+      #tabel-koran td:nth-child(2)::before { content: "Keterangan"; }
+      #tabel-koran td:nth-child(3)::before { content: "Uang masuk"; }
+      #tabel-koran td:nth-child(4)::before { content: "Uang keluar"; }
+      #tabel-koran td:nth-child(5)::before { content: "Saldo berjalan"; }
+    }
+  </style>
+</head>
+<body style="margin:24px;font:16px system-ui,sans-serif;color:#153c33">
+  <p id="pesan-muat" role="status">Membuka Keuangan Keluarga…</p>
+  <noscript>Aktifkan JavaScript di browser untuk membuka aplikasi.</noscript>
+  <script>
+    async function bukaAplikasi() {
+      const pesan = document.getElementById('pesan-muat');
+      const tampilan = document.getElementById('tampilan-hp').outerHTML;
+      const sumber = 'https://raw.githubusercontent.com/happytaagustin92-code/keuangan-keluarga-online/a2ba6ee24ba1c18f7b1b1a0bffab41b5a4f44dbb/index.html';
 
-if ($html -notmatch '/\* Tampilan kartu untuk HP \*/') {
-  $html = $html.Replace('</style>', "$css`r`n</style>")
-}
+      try {
+        const respons = await fetch(sumber);
+        if (!respons.ok) throw new Error('File aplikasi gagal dimuat');
 
-Set-Clipboard -Value $html -ErrorAction Stop
-Write-Host 'Kode HTML lengkap sudah siap. Buka editor GitHub, tekan Ctrl+A lalu Ctrl+V.'
+        const html = await respons.text();
+        if (!/^\s*<!doctype html>/i.test(html) || !/<\/head>/i.test(html)) {
+          throw new Error('Isi file aplikasi tidak sesuai');
+        }
+
+        const halaman = html.replace(/<\/head>/i, penutup => tampilan + '\n' + penutup);
+        document.open();
+        document.write(halaman);
+        document.close();
+      } catch (error) {
+        pesan.textContent = 'Aplikasi belum bisa dimuat. Periksa internet, lalu muat ulang halaman.';
+        console.error(error);
+      }
+    }
+
+    bukaAplikasi();
+  </script>
+</body>
+</html>
