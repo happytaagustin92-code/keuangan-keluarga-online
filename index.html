@@ -214,7 +214,13 @@
           .replace(/<\/body>/i, penutup => '<script>' + panel + '<' + '/script>\n' + penutup);
 
         document.open();
-        document.write(halaman);
+        const footer = `
+  <footer style="padding: 16px; text-align: center; color: #486357; font-size: .875rem">
+    by <strong>PT Alfena Karsa Utama</strong>
+  </footer>
+`;
+
+document.write(halaman.replace(/<\/main>/i, penutup => footer + penutup));
         document.close();
       } catch (error) {
         pesan.textContent = 'Aplikasi belum bisa dimuat. Periksa koneksi, lalu muat ulang.';
